@@ -1,0 +1,37 @@
+fixture_id,brand,home_team,away_team,league,kick_off_utc
+F001,Betfair,Arsenal,Chelsea,Premier League,2025-03-15T12:00:00Z
+F001,Paddy Power,Arsenal,Chelsea,Premier League,2025-03-15T12:00:00Z
+F001,Sky Bet,Arsenal,Chelsea,Premier League,2025-03-15T12:00:00Z
+F002,Betfair,Man City,Liverpool,Premier League,2025-03-15T12:00:00Z
+F002,Paddy Power,Man City,Liverpool,Premier League,2025-03-15T12:00:00Z
+F002,Sky Bet,Man City,Liverpool,Premier League,2025-03-15T12:00:00Z
+F003,Betfair,Aston Villa,Tottenham,Premier League,2025-03-15T12:00:00Z
+F003,Paddy Power,Aston Villa,Tottenham,Premier League,2025-03-15T12:00:00Z
+F003,Sky Bet,Aston Villa,Tottenham,Premier League,2025-03-15T12:00:00Z
+F004,Betfair,Newcastle,Man United,Premier League,2025-03-15T12:00:00Z
+F004,Paddy Power,Newcastle,Man United,Premier League,2025-03-15T12:00:00Z
+F004,Sky Bet,Newcastle,Man United,Premier League,2025-03-15T12:00:00Z
+F005,Betfair,Real Madrid,Barcelona,La Liga,2025-03-15T15:15:00Z
+F005,Paddy Power,Real Madrid,Barcelona,La Liga,2025-03-15T15:15:00Z
+F005,Sky Bet,Real Madrid,Barcelona,La Liga,2025-03-15T15:15:00Z
+F006,Betfair,Atletico Madrid,Sevilla,La Liga,2025-03-15T15:45:00Z
+F006,Paddy Power,Atletico Madrid,Sevilla,La Liga,2025-03-15T15:45:00Z
+F006,Sky Bet,Atletico Madrid,Sevilla,La Liga,2025-03-15T15:45:00Z
+F007,Betfair,Bayern Munich,Borussia Dortmund,Bundesliga,2025-03-15T18:15:00Z
+F007,Paddy Power,Bayern Munich,Borussia Dortmund,Bundesliga,2025-03-15T18:15:00Z
+F007,Sky Bet,Bayern Munich,Borussia Dortmund,Bundesliga,2025-03-15T18:15:00Z
+F008,Betfair,RB Leipzig,Bayer Leverkusen,Bundesliga,2025-03-15T18:15:00Z
+F008,Paddy Power,RB Leipzig,Bayer Leverkusen,Bundesliga,2025-03-15T18:15:00Z
+F008,Sky Bet,RB Leipzig,Bayer Leverkusen,Bundesliga,2025-03-15T18:15:00Z
+F009,Betfair,PSG,Marseille,Ligue 1,2025-03-15T21:00:00Z
+F009,Paddy Power,PSG,Marseille,Ligue 1,2025-03-15T21:00:00Z
+F009,Sky Bet,PSG,Marseille,Ligue 1,2025-03-15T21:00:00Z
+F010,Betfair,Lyon,Monaco,Ligue 1,2025-03-15T21:45:00Z
+F010,Paddy Power,Lyon,Monaco,Ligue 1,2025-03-15T21:45:00Z
+F010,Sky Bet,Lyon,Monaco,Ligue 1,2025-03-15T21:45:00Z
+F011,Betfair,Inter Milan,AC Milan,Serie A,2025-03-16T00:30:00Z
+F011,Paddy Power,Inter Milan,AC Milan,Serie A,2025-03-16T00:30:00Z
+F011,Sky Bet,Inter Milan,AC Milan,Serie A,2025-03-16T00:30:00Z
+F012,Betfair,Juventus,Napoli,Serie A,2025-03-16T00:45:00Z
+F012,Paddy Power,Juventus,Napoli,Serie A,2025-03-16T00:45:00Z
+F012,Sky Bet,Juventus,Napoli,Serie A,2025-03-16T00:45:00Z

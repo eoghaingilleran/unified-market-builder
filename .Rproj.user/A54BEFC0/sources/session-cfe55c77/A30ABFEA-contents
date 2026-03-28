@@ -1,0 +1,237 @@
+---
+title: "Unified Market Builder & Risk Dashboard"
+subtitle: "Pre-Match Football Market Generation — Prototype Report"
+author: "Eoghain"
+date: today
+format:
+  html:
+    theme: flatly
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    self-contained: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+```{r setup}
+library(tidyverse)
+library(scales)
+library(plotly)
+library(knitr)
+library(lubridate)
+
+root <- "C:/Users/eogha/OneDrive/Desktop/unified-market-builder"
+source(file.path(root, "R/prob_to_odds.R"))
+source(file.path(root, "R/apply_margin.R"))
+source(file.path(root, "R/generate_markets.R"))
+source(file.path(root, "R/quality_gate_checks.R"))
+source(file.path(root, "R/exposure_metrics.R"))
+
+fixtures      <- read_csv(file.path(root, "data/raw/fixtures.csv"),      show_col_types = FALSE)
+probabilities <- read_csv(file.path(root, "data/raw/probabilities.csv"), show_col_types = FALSE)
+
+margins <- c("Betfair" = 0.05, "Paddy Power" = 0.06, "Sky Bet" = 0.07)
+
+markets_raw   <- generate_markets(fixtures, probabilities, margins)
+markets_qa    <- quality_gate_checks(markets_raw)
+markets_final <- exposure_metrics(markets_qa, simulate = TRUE)
+markets_final <- markets_final %>%
+  mutate(implied_prob = round(1 / final_odds, 4))
+```
+
+## 1. Problem Statement
+
+Football trading operations at multi-brand bookmakers require traders to
+manually create pre-match markets across multiple internal tools for each
+brand. For a typical Saturday fixture list this means entering the same
+probabilities, odds, and margin configurations repeatedly — once per brand,
+per market, per fixture.
+
+This creates three operational problems:
+
+- **Speed**: manual entry delays time-to-market, reducing the window to
+  react to line movements and model updates
+- **Consistency**: independent entry across tools increases the risk of
+  margin errors and odds mismatches between brands
+- **Scalability**: the process does not scale — adding a brand or market
+  type multiplies manual effort linearly
+
+This prototype demonstrates a pipeline that addresses all three.
+
+---
+
+## 2. Solution Overview
+
+The **Unified Market Builder** is an R-based pipeline that:
+
+1. Ingests a fixture list and model probabilities as inputs
+2. Generates 1X2, Over/Under 2.5, and BTTS markets for all fixtures
+3. Applies configurable brand-level margins automatically
+4. Runs quality gate checks and flags anomalies for trader review
+5. Computes exposure metrics and RAG-classifies liability
+6. Exports a clean, auditable CSV in an agreed schema
+
+> **Important**: this prototype uses dummy probabilities and simulated
+> stakes. In production, step 1 would connect to internal pricing models
+> and step 6 would push to each brand's trading API rather than a flat file.
+
+---
+
+## 3. Pipeline Output Summary
+```{r summary-table}
+summary_tbl <- tibble(
+  Metric  = c("Fixtures", "Brands", "Markets per fixture",
+               "Total selections generated", "QA — OK",
+               "QA — WARN", "Total simulated liability"),
+  Value   = c(
+    n_distinct(markets_final$fixture_id),
+    n_distinct(markets_final$brand),
+    3,
+    nrow(markets_final),
+    sum(markets_final$qa_flag == "OK"),
+    sum(markets_final$qa_flag == "WARN"),
+    paste0("£", comma(sum(markets_final$liability)))
+  )
+)
+
+kable(summary_tbl, align = c("l","r"))
+```
+
+---
+
+## 4. Market Generation
+
+The table below shows all generated markets. The `qa_flag` column is
+colour-coded: green = OK, amber = WARN, red = FAIL.
+```{r markets-table}
+markets_final %>%
+  select(brand, fixture_label, league, market_type,
+         selection, true_prob, fair_odds, final_odds, qa_flag) %>%
+  arrange(brand, fixture_label, market_type) %>%
+  kable(digits = 2)
+```
+
+### 4.1 Multi-Brand Margin Effect
+
+The same fixture priced across three brands with different margins
+produces different final odds. This table illustrates the effect for
+Arsenal vs Chelsea 1X2:
+```{r margin-effect}
+markets_final %>%
+  filter(fixture_id == "F001", market_type == "1X2") %>%
+  select(brand, selection, true_prob, fair_odds, margin_applied, final_odds) %>%
+  kable(digits = 2)
+```
+
+---
+
+## 5. Quality Gate Results
+```{r qa-chart, fig.height=4}
+qa_counts <- markets_final %>%
+  count(market_type, qa_flag) %>%
+  mutate(qa_flag = factor(qa_flag, levels = c("FAIL","WARN","OK")))
+
+colours <- c("OK" = "#28a745", "WARN" = "#ffc107", "FAIL" = "#dc3545")
+
+ggplot(qa_counts, aes(x = market_type, y = n, fill = qa_flag)) +
+  geom_col() +
+  scale_fill_manual(values = colours) +
+  labs(title = "QA Flag Distribution by Market Type",
+       x = "Market Type", y = "Count", fill = "QA Flag") +
+  theme_minimal()
+```
+
+### 5.1 Flagged Markets
+
+All non-OK rows are listed below for trader review. No market should be
+published while a FAIL flag is active.
+```{r qa-flagged}
+markets_final %>%
+  filter(qa_flag != "OK") %>%
+  select(fixture_label, brand, market_type, selection,
+         final_odds, qa_flag, qa_note) %>%
+  arrange(qa_flag, fixture_label) %>%
+  kable(digits = 2)
+```
+
+---
+
+## 6. Risk & Exposure
+
+### 6.1 Top 15 Highest Liability Selections
+```{r liability-bar, fig.height=5}
+markets_final %>%
+  arrange(desc(liability)) %>%
+  head(15) %>%
+  mutate(label = paste(fixture_label, selection, sep = " — "),
+         rag_colour = case_when(
+           rag_status == "RED"   ~ "#dc3545",
+           rag_status == "AMBER" ~ "#fd7e14",
+           TRUE                  ~ "#28a745"
+         )) %>%
+  ggplot(aes(x = liability, y = reorder(label, liability), fill = rag_status)) +
+  geom_col() +
+  scale_fill_manual(values = c("RED" = "#dc3545",
+                                "AMBER" = "#fd7e14",
+                                "GREEN" = "#28a745")) +
+  scale_x_continuous(labels = comma) +
+  labs(title = "Top 15 Highest Liability Selections",
+       x = "Liability (£)", y = "", fill = "RAG Status") +
+  theme_minimal() +
+  theme(axis.text.y = element_text(size = 8))
+```
+
+### 6.2 Liability by Brand
+```{r liability-brand}
+markets_final %>%
+  group_by(brand) %>%
+  summarise(
+    `Total Liability` = paste0("£", comma(sum(liability))),
+    `Avg Liability`   = paste0("£", comma(round(mean(liability), 0))),
+    `RED selections`  = sum(rag_status == "RED"),
+    `AMBER selections`= sum(rag_status == "AMBER")
+  ) %>%
+  kable()
+```
+
+### 6.3 RAG Summary
+```{r rag-summary}
+markets_final %>%
+  count(rag_status) %>%
+  mutate(
+    `%` = paste0(round(n / sum(n) * 100, 1), "%")
+  ) %>%
+  rename(Status = rag_status, Count = n) %>%
+  kable()
+```
+
+---
+
+## 7. Limitations & Next Steps
+
+**Current limitations:**
+
+- Probabilities are dummy data — in production these connect to internal
+  pricing models
+- Stakes are simulated — in production these come from a real-time
+  bet ingestion feed
+- Only three market types covered — Correct Score, Asian Handicap, and
+  Draw No Bet are out of scope for this prototype
+- No audit logging — production version would track every generated
+  market back to its source probability and model version
+
+**Next steps to production:**
+
+1. Connect probability inputs to internal model API
+2. Replace CSV export with direct push to brand trading platform APIs
+3. Add Correct Score and Asian Handicap market generation
+4. Build audit log table with full lineage tracking
+5. Implement real-time liability feed replacing simulated stakes
+6. Add margin optimisation by league tier
+
+---
+
+*Report generated: `r format(Sys.time(), "%Y-%m-%d %H:%M:%S")`*
+*Model source: DummyModel_v1 — not for production use*
