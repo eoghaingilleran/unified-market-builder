@@ -3,14 +3,13 @@
 ## Purpose
 Prototype tool to automate pre-match football market generation across 
 multiple brands, replacing manual odds entry with a pipeline.
-
-Built for: Flutter Entertainment Trading Role — Interview Prototype  
+ 
 Author: Eoghain Gilleran  
 Date: 25/2/26
 R Version:
 
 ## What this is NOT
-This is not production-ready software. It uses dummy probabilities and 
+This is not production ready software. It uses dummy probabilities and 
 simulated stakes. In production, the probability inputs would connect to 
 internal pricing models and the export step would call brand trading APIs.
 
